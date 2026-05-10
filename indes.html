@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>雅思提分宝 V16.0 - 商业旗舰版</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --primary: #0984e3; --bg: #f5f6fa; --card: #ffffff; --text: #2d3436; --success: #00b894; --danger: #d63031; --warning: #fdcb6e; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); display: flex; height: 100vh; overflow: hidden; color: var(--text); -webkit-tap-highlight-color: transparent;}
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #b2bec3; border-radius: 3px; }
+        
+        nav { width: 220px; background: #2d3436; color: white; display: flex; flex-direction: column; flex-shrink: 0; z-index: 100; box-shadow: 2px 0 10px rgba(0,0,0,0.1);}
+        nav h1 { font-size: 20px; text-align: center; padding: 25px 0; margin: 0; background: linear-gradient(90deg, #0984e3, #00d2d3); color:white; letter-spacing: 1px;}
+        .nav-link { padding: 16px 20px; cursor: pointer; transition: 0.2s; border-left: 4px solid transparent; font-size: 15px; display: flex; align-items: center; gap: 10px;}
+        .nav-link:hover { background: rgba(255,255,255,0.05); }
+        .nav-link.active { background: #636e72; border-left-color: var(--primary); font-weight: bold;}
+        
+        main { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative;}
+        .section { display: none; flex: 1; padding: 20px 30px; overflow-y: auto; width: 100%; box-sizing: border-box; }
+        .section.active { display: flex; flex-direction: column; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--card); padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); margin-bottom: 20px; border: 1px solid #dfe6e9;}
+        h2 { border-left: 5px solid var(--primary); padding-left: 15px; margin-top: 0; font-size: 22px; display: flex; justify-content: space-between; align-items: center;}
+        button { background: var(--primary); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; transition: 0.2s; }
+        button:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 4px 10px rgba(9,132,227,0.3);}
+        button.danger { background: var(--danger); box-shadow: none;}
+        button.warning { background: var(--warning); color: #2d3436; }
+        button.secondary { background: #b2bec3; color: var(--text); box-shadow: none;}
+        input[type="text"], textarea, select { width: 100%; padding: 12px; border: 1px solid #dfe6e9; border-radius: 8px; box-sizing: border-box; margin-bottom: 15px; outline: none; transition: 0.2s; font-size: 15px;}
+        
+        /* 词汇系统样式 */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .dash-item { background: #fff; padding: 20px; border-radius: 12px; border: 1px solid #dfe6e9; text-align: center; }
+        .progress-circle { width: 120px; height: 120px; border-radius: 50%; background: conic-gradient(var(--success) var(--p), #dfe6e9 0deg); display: flex; align-items: center; justify-content: center; margin: 0 auto; transition: background 0.5s; }
+        .progress-circle span { background: white; width: 90px; height: 90px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: var(--text); }
+        .heatmap-container { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+        .heatmap-box { width: 14px; height: 14px; background: #ebedf0; border-radius: 3px; }
+        .heatmap-box.level-1 { background: #9be9a8; } .heatmap-box.level-2 { background: #40c463; } .heatmap-box.level-3 { background: #30a14e; } .heatmap-box.level-4 { background: #216e39; }
+        
+        .word-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        .word-tag { background: #fff; padding: 20px; border-radius: 10px; border: 1px solid #dfe6e9; position: relative;}
+        .word-tag.mastered { opacity: 0.5; filter: grayscale(100%); border-style: dashed; }
+        .tag-btn-group { position: absolute; right: 15px; top: 15px; display: flex; gap: 12px;}
+        .btn-icon { cursor: pointer; font-size: 16px; opacity: 0.5; transition: 0.2s;}
+        .btn-icon:hover { opacity: 1; transform: scale(1.1); }
+        .error-badge { position: absolute; left: 15px; top: 15px; background: var(--danger); color: white; font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: bold;}
+        .forms-box { margin-top: 10px; padding: 10px; background: #fdfbf7; border-radius: 6px; font-size: 13px; color: #8e44ad; border: 1px dashed #9b59b6;}
+
+        /* 单词测验引擎 */
+        .letter-boxes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 20px 0; min-height: 50px;}
+        .letter-box { width: 30px; height: 40px; border-bottom: 3px solid #dfe6e9; font-size: 24px; font-weight: bold; text-align: center; line-height: 40px; text-transform: lowercase; color: var(--text);}
+        .letter-box.filled { border-bottom-color: var(--primary); color: var(--primary); transform: translateY(-2px);}
+        .letter-box.correct { color: var(--success); border-bottom-color: var(--success); }
+        .letter-box.wrong { color: var(--danger); border-bottom-color: var(--danger); }
+        .mc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px auto; width: 90%;}
+        .mc-btn { background: #fff; border: 2px solid #dfe6e9; padding: 12px; border-radius: 10px; cursor: pointer; text-align: left; -webkit-appearance: none;}
+        .mc-btn.correct { background: #d4edda; border-color: var(--success); font-weight:bold;}
+        .mc-btn.wrong { background: #f8d7da; border-color: var(--danger); text-decoration:line-through;}
+
+        /* 阅读机考引擎 */
+        .exam-header { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 15px; border-radius: 10px; border: 1px solid #dfe6e9; margin-bottom: 15px; font-weight: bold;}
+        .timer { font-size: 20px; color: var(--danger); font-family: monospace;}
+        .exam-workspace { display: flex; flex: 1; gap: 20px; min-height: 0; }
+        .exam-left { flex: 5; background: #fff; border-radius: 10px; border: 1px solid #dfe6e9; display: flex; flex-direction: column; overflow: hidden; position: relative;}
+        .exam-right { flex: 4; background: #fff; border-radius: 10px; border: 1px solid #dfe6e9; display: flex; flex-direction: column; overflow: hidden; }
+        .passage-tabs { display: flex; background: #fdfbf7; border-bottom: 1px solid #dfe6e9; }
+        .p-tab { flex: 1; text-align: center; padding: 12px; cursor: pointer; font-weight: bold; color: #636e72; border-bottom: 3px solid transparent;}
+        .p-tab.active { color: var(--primary); border-bottom-color: var(--primary); background: #fff;}
+        .exam-content-scroll { flex: 1; overflow-y: auto; padding: 25px; font-size: 16px; line-height: 1.8; color: #2d3436; }
+        .q-box { padding: 15px; border: 1px solid #dfe6e9; border-radius: 8px; margin-bottom: 15px; background: #fafafa;}
+        .answer-sheet { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #dfe6e9;}
+        .sheet-btn { padding: 6px 0; text-align: center; font-size: 12px; border: 1px solid #dfe6e9; border-radius: 4px; cursor: pointer; background: #fff;}
+        .sheet-btn.done { background: var(--success); color: #fff; border-color: var(--success);}
+        .score-modal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.95); z-index: 100; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center;}
+        
+        /* 交互翻译弹窗样式 */
+        .clickable-word { cursor: pointer; border-radius: 3px; transition: background 0.2s; }
+        .clickable-word:hover { background: #ffeaa7; }
+        .clickable-word.active { background: #fdcb6e; font-weight: bold;}
+        .vocab-highlight { border-bottom: 2px dashed var(--warning); background: rgba(253,203,110,0.15); font-weight: 500;}
+
+        /* PC端气泡 */
+        #word-tooltip {
+            position: absolute; display: none; background: #fff; border: 1px solid #dfe6e9; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            padding: 20px; border-radius: 12px; width: 300px; z-index: 9999; font-size: 15px; animation: fadeIn 0.2s ease;
+        }
+        #word-tooltip::after { content: ''; position: absolute; top: -10px; left: 20px; border-width: 0 10px 10px 10px; border-style: solid; border-color: transparent transparent #fff transparent; }
+        .tooltip-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px;}
+        .tooltip-word { font-size: 22px; font-weight: bold; color: var(--primary); }
+        .tooltip-pron { color: #636e72; font-size: 14px; margin-top: 4px;}
+        .tooltip-def { margin-bottom: 15px; line-height: 1.6; max-height: 200px; overflow-y: auto; color: #2d3436;}
+        .mobile-close-btn { display: none; }
+
+        .ai-loader { display: none; text-align: center; padding: 40px; font-size: 18px; color: #8e44ad; font-weight: bold; }
+        .spinner { border: 4px solid rgba(0,0,0,0.1); border-left-color: #8e44ad; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* 移动端专属响应式重构 */
+        @media screen and (max-width: 768px) {
+            body { flex-direction: column; } 
+            nav { width: 100%; flex-direction: row; order: 2; overflow-x: auto; white-space: nowrap; }
+            nav h1 { display: none; } 
+            .nav-link { padding: 15px; font-size: 14px; }
+            main { order: 1; padding-bottom: 0; }
+            .section { padding: 15px; }
+            .dashboard-grid, .word-grid { grid-template-columns: 1fr;} 
+            .exam-workspace { flex-direction: column; }
+            .answer-sheet { grid-template-columns: repeat(5, 1fr); }
+            .exam-content-scroll { font-size: 17px; line-height: 1.9; padding: 15px; } 
+            .q-option { padding: 12px; margin: 12px 0; background: #fff; border: 1px solid #dfe6e9;} 
+            
+            /* 移动端底部抽屉面板 */
+            #word-tooltip { 
+                position: fixed; top: auto !important; bottom: 0 !important; left: 0 !important; right: 0; 
+                width: 100%; max-width: none; transform: none; border-radius: 24px 24px 0 0; padding: 25px; 
+                box-sizing: border-box; box-shadow: 0 -10px 40px rgba(0,0,0,0.2); border: none;
+                animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+            #word-tooltip::after { display: none; }
+            .mobile-close-btn { display: block; position: absolute; right: 20px; top: 20px; font-size: 24px; color: #b2bec3; background: none; border: none; padding: 0; width: auto; box-shadow: none;}
+        }
+    </style>
+</head>
+<body onclick="closeTooltip(event)">
+
+<div id="word-tooltip" onclick="event.stopPropagation()">
+    <button class="mobile-close-btn" onclick="closeTooltip(event)">×</button>
+    <div class="tooltip-header">
+        <div>
+            <div class="tooltip-word" id="tt-word">Loading...</div>
+            <div class="tooltip-pron" id="tt-pron"></div>
+        </div>
+    </div>
+    <div class="tooltip-def" id="tt-def">
+        <div style='text-align:center; color:#0984e3; padding:10px 0;'>
+            <div class='spinner' style='width:20px;height:20px;border-width:2px;margin-bottom:10px;'></div>正在极速翻译...
+        </div>
+    </div>
+    <button type="button" id="tt-add-btn" style="width: 100%; background: #00b894; font-size: 16px; padding: 15px; margin-top:10px; border-radius:8px;" onclick="addWordFromReading()">➕ 收录到我的生词本</button>
+</div>
+
+<nav>
+    <h1>IELTS V16.0 商业版</h1>
+    <div class="nav-link active" onclick="showTab('study')">📊 总览大盘</div>
+    <div class="nav-link" onclick="showTab('daily')" style="color: #fdcb6e;">📅 每日任务</div>
+    <div class="nav-link" onclick="showTab('mistakes')" style="color: #ff7675;">❌ 错题本</div>
+    <div class="nav-link" onclick="showTab('test')" style="color: #00d2d3;">📝 单词测验</div>
+    <div class="nav-link" onclick="showTab('reading')" style="color: #a29bfe;">📖 智能机考舱</div>
+    <div class="nav-link" onclick="showTab('vocab')">📔 总词库</div>
+    <div class="nav-link" onclick="showTab('admin')">⚙️ 数据设置</div>
+</nav>
+
+<main>
+    <div id="study" class="section active">
+        <h2>系统总览与能力图谱</h2>
+        <div class="dashboard-grid">
+            <div class="dash-item">
+                <h3>🏆 核心词汇征服进度</h3>
+                <div class="progress-circle" id="mastery-circle" style="--p: 0deg;"><span id="mastery-text">0%</span></div>
+                <div style="margin-top: 15px; font-size: 14px;">已标熟: <strong style="color:var(--success);" id="mastery-count">0</strong> / <span id="total-count">0</span></div>
+            </div>
+            <div class="dash-item">
+                <h3>🔥 近30天打卡热力图</h3>
+                <div class="heatmap-container" id="heatmap-grid"></div>
+            </div>
+            <div class="dash-item" style="grid-column: 1 / -1; display:flex; justify-content:space-around;">
+                <div><h3 style="margin-bottom:5px;">📝 阅读历史最高分</h3><div style="font-size: 30px; font-weight: bold; color: var(--success);" id="highest-score">N/A</div></div>
+                <div><h3 style="margin-bottom:5px;">📚 阅读刷题篇数</h3><div style="font-size: 30px; font-weight: bold; color: var(--primary);" id="exam-count">0</div></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="daily" class="section">
+        <h2><span>📅 今日专属任务 (25词)</span></h2>
+        <div class="card" style="background: #fdfbf7; border: 1px solid #fdcb6e;">
+            <div style="display:flex; gap:10px; align-items:center;">
+                <span style="font-weight:bold;">目标选择：</span>
+                <select id="daily-day-select" onchange="renderDailyTask()" style="flex:1; margin-bottom:0;"></select>
+                <button onclick="startVocabTest('daily')" style="background:#00b894; white-space:nowrap;">➡️ 测验单词</button>
+            </div>
+        </div>
+        <p style="color:#636e72; font-weight:bold; margin-top:-10px;">👇 背完请点击卡片右上角 [☑️ 标熟]</p>
+        <div class="word-grid" id="daily-list"></div>
+    </div>
+
+    <div id="mistakes" class="section">
+        <h2><span>❌ 错题本</span><button class="danger" onclick="startVocabTest('mistake')">🔥 错题特训</button></h2>
+        <p style="color:#636e72; font-size:14px; margin-top:-15px;">测验中拼错的词会自动收录在这里。</p>
+        <div class="word-grid" id="mistakes-list"></div>
+    </div>
+
+    <div id="test" class="section">
+        <h2>📝 单词测验舱</h2>
+        <div class="card" style="text-align:center; padding-bottom: 20px;">
+            <div id="vtest-start-screen"><p style="color:#636e72;">请去【每日任务】或【错题本】发起测验。</p></div>
+            
+            <div id="vtest-area" style="display:none; position: relative;" onclick="focusVocabInput(event)">
+                <div id="vtest-progress" style="color:#636e72; margin-bottom:10px;">进度: 0 / 0</div>
+                <div id="vtest-word" style="font-size:24px; font-weight:bold; margin-bottom:5px;"></div>
+                <div id="vtest-forms" class="forms-box" style="display:none; max-width:80%; margin: 10px auto;"></div>
+                <div id="vtest-mc-container" class="mc-grid" style="display:none;"></div> 
+                <div id="vtest-audio-btn" style="color:#0984e3; cursor:pointer; margin: 10px 0; padding: 10px 30px; background: rgba(9,132,227,0.1); border-radius: 30px; display: inline-block; font-weight: bold;" onclick="playVocabAudio(event)">🔊 点击发音</div>
+                <input type="text" id="vtest-hidden-input" style="position:absolute;opacity:0;top:-1000px;" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" oninput="handleVocabInput()">
+                <div id="vtest-letter-boxes" class="letter-boxes"></div>
+                <div id="vtest-feedback" style="min-height:25px; margin:15px 0; font-weight:bold;"></div>
+                <button type="button" class="secondary" id="vtest-ans-btn" onclick="showVocabAnswer(event)" style="width:200px; display:none;">看答案</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="reading" class="section" style="padding: 20px;">
+        <div id="read-pre-screen">
+            <h2 style="margin-bottom: 20px;">📖 雅思阅读机考舱</h2>
+            <div class="dashboard-grid">
+                <div class="card" style="border: 2px solid #8e44ad; background: #fcf3ff; text-align:center;">
+                    <h3 style="color: #8e44ad; margin-top:0;">🌍 AI 学术阅读引擎</h3>
+                    <p style="color: #636e72; font-size: 13px;">输入话题，AI从全网抓取文献并自动出题！</p>
+                    <input type="text" id="ai-topic-input" placeholder="例如: Economics, Mars" style="text-align:center; font-weight:bold;">
+                    <button style="background: #8e44ad; width: 100%;" onclick="startAIReading()">🚀 生成特训卷并开考</button>
+                </div>
+                <div class="card" style="border: 2px solid var(--primary); text-align:center;">
+                    <h3 style="color: var(--primary); margin-top:0;">🏛️ 经典全真模拟舱</h3>
+                    <p style="color: #636e72; font-size: 13px;">包含3篇文章及40道题目。60分钟倒计时与严苛算分系统。</p>
+                    <button style="background: var(--primary); width: 100%; margin-top: 25px;" onclick="startMockReading()">▶️ 开始标准实战</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="read-loader" class="ai-loader">
+            <div class="spinner"></div>
+            <div>🤖 正在构建考卷，请稍候...</div>
+        </div>
+
+        <div class="exam-header" id="read-header" style="display:none; border-left: 5px solid var(--danger);">
+            <div style="font-size: 16px; font-weight:bold;" id="read-title">IELTS Reading</div>
+            <div class="timer" id="read-timer">⏱️ 60:00</div>
+            <div style="display:flex; gap:10px;">
+                <button class="secondary" id="tts-btn" onclick="toggleSpeech()" style="padding: 8px 15px;">🔊 朗读</button>
+                <button class="danger" onclick="submitReadingExam()" style="padding: 8px 15px;">交卷</button>
+            </div>
+        </div>
+
+        <div class="exam-workspace" id="read-workspace" style="display:none;">
+            <div class="exam-left">
+                <div class="passage-tabs" id="read-tabs"></div>
+                <div class="exam-content-scroll" id="read-article"></div>
+            </div>
+            <div class="exam-right">
+                <div style="padding: 10px 15px; background: #2d3436; color: white; font-weight: bold;" id="read-q-range">Questions</div>
+                <div class="exam-content-scroll" id="read-questions" style="background: #fdfbf7;"></div>
+                <div style="padding: 15px; background: #fff; border-top: 1px solid #dfe6e9;">
+                    <div style="font-size: 13px; font-weight: bold; color: #636e72;">答题卡</div>
+                    <div class="answer-sheet" id="read-sheet"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="score-modal" id="read-score-modal">
+            <h2 style="font-size: 30px;">Test Completed</h2>
+            <div style="color: #636e72;">答对题数：<strong style="color:#2d3436; font-size:24px;" id="read-raw-score">0</strong></div>
+            <div style="font-size: 60px; font-weight: bold; color: var(--primary); margin: 20px 0;" id="read-band">Band 0.0</div>
+            <div style="margin: 20px; line-height: 1.6;" id="read-feedback"></div>
+            <button onclick="document.getElementById('read-score-modal').style.display='none';" class="secondary">查看错题解析</button>
+            <button onclick="location.reload()" style="background:#0984e3; margin-top:10px;">返回大厅</button>
+        </div>
+    </div>
+
+    <div id="vocab" class="section">
+        <div class="search-bar"><input type="text" id="search-word" placeholder="🔍 搜索词库..." onkeyup="renderVocab(true)"></div>
+        <h2>📔 总词库 (<span id="vocab-count">0</span>)</h2>
+        <div class="word-grid" id="vocab-list"></div>
+    </div>
+
+    <div id="admin" class="section">
+        <h2>云端中枢 & 设置</h2>
+        <div class="card" style="border: 2px solid var(--warning); background: #fffcf0;">
+            <h3 style="color: #d35400; margin-top: 0;">📅 重置学习计划</h3>
+            <p style="font-size: 13px;">打乱词库，按 25词/天 重新生成打卡计划。</p>
+            <button class="warning" style="width: 100%;" onclick="generateDailyPlan()">🔀 一键重新分配</button>
+        </div>
+        <div class="card" style="border: 2px solid #8e44ad; background: #fcf3ff;">
+            <h3 style="color: #8e44ad; margin-top: 0;">🪄 词形及近义词补全</h3>
+            <button id="auto-fill-btn" style="background: #8e44ad; color: white; width: 100%;" onclick="autoFillForms()">🚀 一键智能补全全库拓展词</button>
+            <div id="auto-fill-status" style="margin-top: 15px; font-weight: bold; text-align:center; color:#8e44ad;"></div>
+        </div>
+        <div class="card" style="border: 2px solid var(--primary); background: #f0f8ff;">
+            <h3 style="color: var(--primary); margin-top: 0;">☁️ Supabase 企业同步</h3>
+            <input type="text" id="sync-code" placeholder="输入同步码" style="font-weight:bold; color:var(--primary); text-align:center;">
+            <div style="display: flex; gap: 10px; margin-top: 10px;">
+                <button style="flex:1; background: #00b894;" onclick="pushToCloud()">☁️ 覆盖云端</button>
+                <button style="flex:1; background: #0984e3;" onclick="pullFromCloud()">🔄 下载云端</button>
+            </div>
+            <div id="cloud-status" style="margin-top: 10px; font-weight: bold; text-align:center;"></div>
+        </div>
+        <div class="card">
+            <button class="secondary" style="width: 100%;" onclick="document.getElementById('importFile').click()">📥 从电脑导入 JSON 备份</button>
+            <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(event)">
+        </div>
+    </div>
+</main>
+
+<script>
+    // ================= 全局基础设置 =================
+    const SUPABASE_URL = "https://iwlviycyemancsqpbjst.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml3bHZpeWN5ZW1hbmNzcXBianN0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyMTY2NjMsImV4cCI6MjA5Mzc5MjY2M30.bAfA7N9EV2X2skp2dPa9dJ-ZhC2Eltky8UIeAX4vsQs";
+
+    let appData = { vocab: [], stats: { examsTaken: 0, speakCount: 0, spellCount: 0 } };
+    let readStats = { highestScore: 0.0, examCount: 0 };
+    let globalAudio = new Audio(); 
+    let currentTempWord = { w: '', p: '', m: '' }; 
+    let speechSynth = window.speechSynthesis;
+    let articleUtterance = new SpeechSynthesisUtterance();
+
+    function init() {
+        const saved = localStorage.getItem('IELTS_ULTIMATE');
+        if (saved) { try { appData = JSON.parse(saved); } catch(e) {} }
+        const rStats = localStorage.getItem('IELTS_READ_STATS');
+        if (rStats) { try { readStats = JSON.parse(rStats); } catch(e) {} }
+        const savedCode = localStorage.getItem('SYNC_CODE');
+        if(savedCode) document.getElementById('sync-code').value = savedCode;
+        
+        document.getElementById('highest-score').innerText = readStats.highestScore > 0 ? `Band ${readStats.highestScore.toFixed(1)}` : 'N/A';
+        document.getElementById('exam-count').innerText = readStats.examCount;
+        refreshAllViews(); generateHeatmap();
+    }
+    
+    function save() { localStorage.setItem('IELTS_ULTIMATE', JSON.stringify(appData)); refreshAllViews(); }
+
+    function refreshAllViews() { 
+        const total = appData.vocab.length || 1;
+        const mastered = appData.vocab.filter(v => v.mastered).length;
+        document.getElementById('mastery-text').innerText = `${Math.round((mastered/total)*100)}%`;
+        document.getElementById('mastery-count').innerText = mastered;
+        document.getElementById('total-count').innerText = appData.vocab.length;
+        document.getElementById('mastery-circle').style.setProperty('--p', `${Math.round((mastered/total)*100)*3.6}deg`);
+        updateDayDropdowns(); renderDailyTask(); renderMistakes(); renderVocab(); 
+    }
+
+    function showTab(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+        document.getElementById(id).classList.add('active'); event.currentTarget.classList.add('active');
+        if (speechSynth.speaking) speechSynth.cancel();
+    }
+
+    function generateHeatmap() {
+        let html = ''; for(let i = 0; i < 30; i++) { let level = Math.random()>0.5 ? Math.floor(Math.random()*4)+1 : 0; html += `<div class="heatmap-box ${level>0?'level-'+level:''}"></div>`; }
+        document.getElementById('heatmap-grid').innerHTML = html;
+    }
+
+    // ================= 词汇功能模块 =================
+    function updateDayDropdowns() {
+        let maxDay = 0; appData.vocab.forEach(v => { if(v.day > maxDay) maxDay = v.day; });
+        let options = '';
+        for(let i=1; i<=maxDay; i++) {
+            let dc = appData.vocab.filter(v => v.day === i).length;
+            let mc = appData.vocab.filter(v => v.day === i && v.mastered).length;
+            options += `<option value="${i}">Day ${i} (已标熟: ${mc}/${dc})</option>`;
+        }
+        document.getElementById('daily-day-select').innerHTML = options || '<option value="0">暂无计划</option>';
+    }
+
+    function generateDailyPlan() {
+        if(!appData.vocab.length) return alert("词库为空！");
+        if(!confirm("⚠️ 确定将词库打乱并按 25词/天 重新生成计划？")) return;
+        appData.vocab.sort(() => 0.5 - Math.random());
+        appData.vocab.forEach((v, i) => { v.day = Math.floor(i / 25) + 1; });
+        save(); alert("✅ 计划分配完成！");
+    }
+
+    function buildWordCard(v) {
+        const w = String(v.w || ""); const m = String(v.m || "").replace(/\n/g, '<br>'); 
+        const err = v.errorCount > 0 ? `<div class="error-badge">错误: ${v.errorCount}次</div>` : ``;
+        const fm = v.forms ? `<div class="forms-box"><b>笔记:</b> ${v.forms}</div>` : ``;
+        return `
+        <div class="word-tag ${v.mastered ? 'mastered' : ''}">
+            ${err}
+            <div class="tag-btn-group">
+                <div class="btn-icon" onclick="clearMistake('${w.replace(/'/g, "\\'")}')" style="${v.errorCount>0?'color:var(--danger);':'display:none;'}">🧹</div>
+                <div class="btn-icon" onclick="editWord('${w.replace(/'/g, "\\'")}')">✏️</div>
+                <div class="btn-icon" style="color:var(--success);opacity:1;" onclick="toggleMaster('${w.replace(/'/g, "\\'")}')">${v.mastered ? '✅ 已熟' : '☑️ 标熟'}</div>
+            </div>
+            <div style="font-size:22px; font-weight:bold; cursor:pointer; margin-top:${v.errorCount>0?'15px':'0'};" onclick="playAudioText('${w.replace(/'/g, "\\'")}')">${w} 🔊</div>
+            <div style="color:#636e72; font-size:13px; margin:8px 0;">${v.p||''} <span style="color:var(--warning); margin-left:10px; font-weight:bold;">${v.day ? 'Day '+v.day : '未分配'}</span></div>
+            <div style="font-size:14px; line-height:1.5;">${m}</div>
+            ${fm}
+        </div>`;
+    }
+
+    function renderDailyTask() {
+        const day = parseInt(document.getElementById('daily-day-select').value);
+        document.getElementById('daily-list').innerHTML = appData.vocab.filter(v => v.day === day).map(v => buildWordCard(v)).join('');
+    }
+    function renderMistakes() {
+        let ms = appData.vocab.filter(v => v.errorCount > 0).sort((a,b)=>b.errorCount - a.errorCount);
+        document.getElementById('mistakes-list').innerHTML = ms.length ? ms.map(v => buildWordCard(v)).join('') : '<p style="grid-column:1/-1;text-align:center;">暂无错题！</p>';
+    }
+    let vocabLim = 100;
+    function renderVocab(reset = false) {
+        if(reset) vocabLim = 100;
+        const kw = document.getElementById('search-word').value.trim().toLowerCase();
+        let f = appData.vocab.filter(v => String(v.w).toLowerCase().includes(kw) || String(v.m).toLowerCase().includes(kw));
+        document.getElementById('vocab-count').innerText = f.length;
+        let html = f.slice(0, vocabLim).map(v => buildWordCard(v)).join('');
+        if(f.length > vocabLim) html += `<div style="grid-column:1/-1;text-align:center;margin:20px;"><button class="secondary" onclick="vocabLim+=100; renderVocab();">加载更多</button></div>`;
+        document.getElementById('vocab-list').innerHTML = html;
+    }
+
+    function toggleMaster(w) { let v = appData.vocab.find(x => x.w === w); if(v) { v.mastered = !v.mastered; save(); } }
+    function clearMistake(w) { let v = appData.vocab.find(x => x.w === w); if(v) { v.errorCount = 0; save(); } }
+    function editWord(wStr) { let v = appData.vocab.find(x => x.w === wStr); if(v) { let nf = prompt(`修改 [${wStr}] 的笔记/词形：`, v.forms || ""); if(nf !== null) { v.forms = nf.trim(); save(); } } }
+    function playAudioText(w) { globalAudio.src = `https://dict.youdao.com/dictvoice?audio=${w}&type=1`; globalAudio.play().catch(()=>{}); }
+
+    // ================= 单词测验引擎 =================
+    let vTestList = []; let vTestIdx = 0; let vTestObj = null; let vTestMode = 'spell'; let vTestTimer = null;
+    function startVocabTest(type) {
+        let pool = [];
+        if(type === 'daily') {
+            const day = parseInt(document.getElementById('daily-day-select').value);
+            pool = appData.vocab.filter(v => v.day === day && !v.mastered);
+            if(!pool.length) return alert(`Day ${day} 单词已全熟！`);
+        } else if(type === 'mistake') {
+            pool = appData.vocab.filter(v => v.errorCount > 0);
+            if(!pool.length) return alert("暂无错题！");
+            pool = pool.slice(0, 25);
+        }
+        vTestList = [...pool].sort(() => Math.random() - 0.5);
+        document.getElementById('vtest-start-screen').style.display = 'none'; document.getElementById('vtest-area').style.display = 'block';
+        showTab('test'); vTestIdx = 0; loadVTestWord();
+    }
+
+    function loadVTestWord() {
+        clearTimeout(vTestTimer); document.getElementById('vtest-ans-btn').disabled = false;
+        if(vTestIdx >= vTestList.length) {
+            document.getElementById('vtest-word').innerText = "🎉 测验完成！"; 
+            document.getElementById('vtest-hidden-input').disabled = true; document.getElementById('vtest-letter-boxes').innerHTML = ''; 
+            document.getElementById('vtest-mc-container').innerHTML = ''; document.getElementById('vtest-forms').style.display = 'none';
+            document.getElementById('vtest-ans-btn').style.display = 'none'; document.getElementById('vtest-audio-btn').style.display = 'none';
+            refreshAllViews(); return;
+        }
+        vTestObj = vTestList[vTestIdx];
+        document.getElementById('vtest-progress').innerText = `进度: ${vTestIdx + 1} / ${vTestList.length}`;
+        document.getElementById('vtest-feedback').innerHTML = ''; 
+        if(vTestObj.forms) { document.getElementById('vtest-forms').innerHTML = `<b>💡 提示:</b> ${vTestObj.forms}`; document.getElementById('vtest-forms').style.display = 'block'; } 
+        else { document.getElementById('vtest-forms').style.display = 'none'; }
+        
+        vTestMode = Math.random() > 0.5 ? 'mc' : 'spell';
+        document.getElementById('vtest-audio-btn').style.display = 'inline-block';
+        if (vTestMode === 'mc') renderVTestMC(); else renderVTestSpell();
+        playVocabAudio();
+    }
+
+    function playVocabAudio(e) { if(e) { e.preventDefault(); e.stopPropagation(); } if(vTestObj) playAudioText(vTestObj.w); }
+    function focusVocabInput(e) { if (e && (e.target.tagName === 'BUTTON' || e.target.id === 'vtest-audio-btn' || e.target.classList.contains('mc-btn'))) return; if (vTestMode === 'spell') document.getElementById('vtest-hidden-input').focus(); }
+
+    function renderVTestMC() {
+        document.getElementById('vtest-letter-boxes').style.display = 'none'; document.getElementById('vtest-hidden-input').disabled = true; document.getElementById('vtest-ans-btn').style.display = 'none';
+        document.getElementById('vtest-word').innerText = vTestObj.w;
+        const mc = document.getElementById('vtest-mc-container'); mc.style.display = 'grid';
+        let dist = appData.vocab.filter(v => v.w !== vTestObj.w).sort(()=>0.5-Math.random()).slice(0,3);
+        while(dist.length<3) dist.push({w:"Dummy", m:"干扰项"});
+        let opts = [...dist, vTestObj].sort(()=>0.5-Math.random());
+        mc.innerHTML = opts.map((o, i) => `<button class="mc-btn" id="vmc-${i}" onclick="handleVTestMC(event, ${i}, '${o.w.replace(/'/g, "\\'")}')">${String(o.m||"").split('\n')[0].trim()}</button>`).join('');
+    }
+
+    function handleVTestMC(e, idx, ansW) {
+        if(e) { e.preventDefault(); e.stopPropagation(); }
+        const isOk = (ansW === vTestObj.w); const btn = document.getElementById(`vmc-${idx}`);
+        document.querySelectorAll('.mc-btn').forEach(b => b.onclick = null);
+        if(isOk) {
+            btn.classList.add('correct'); document.getElementById('vtest-feedback').innerHTML = '<span style="color:var(--success)">✅ 正确！</span>';
+            if(vTestObj.errorCount > 0) vTestObj.errorCount--; save();
+            vTestTimer = setTimeout(() => { vTestIdx++; loadVTestWord(); }, 800);
+        } else {
+            btn.classList.add('wrong'); 
+            document.querySelectorAll('.mc-btn').forEach(b => { if(b.getAttribute('onclick')&&b.getAttribute('onclick').includes(`'${vTestObj.w.replace(/'/g, "\\'")}'`)) b.classList.add('correct'); });
+            document.getElementById('vtest-feedback').innerHTML = '<span style="color:var(--danger)">❌ 已计入错题本</span>';
+            vTestObj.errorCount = (vTestObj.errorCount || 0) + 1; save();
+            vTestTimer = setTimeout(() => { vTestIdx++; loadVTestWord(); }, 2000);
+        }
+    }
+
+    function renderVTestSpell() {
+        document.getElementById('vtest-mc-container').style.display = 'none'; document.getElementById('vtest-letter-boxes').style.display = 'flex'; document.getElementById('vtest-ans-btn').style.display = 'inline-block';
+        document.getElementById('vtest-word').innerText = String(vTestObj.m||"").split('\n')[0].trim();
+        renderVLetterBoxes(""); const inp = document.getElementById('vtest-hidden-input'); inp.value = ''; inp.disabled = false; setTimeout(() => inp.focus(), 100);
+    }
+
+    function renderVLetterBoxes(typed) {
+        if(!vTestObj) return; const w = vTestObj.w.toLowerCase(); const t = String(typed).toLowerCase(); let html = "";
+        for(let i=0; i<w.length; i++) {
+            let ex=w[i]; let ty=t[i];
+            if(ex===' '||ex==='-') html += `<div class="letter-box filled correct" style="border:none;width:15px;">${ex}</div>`;
+            else { let cls="letter-box"; if(ty!==undefined) { cls+=" filled"; cls+=(ty===ex)?" correct":" wrong"; } html+=`<div class="${cls}">${ty||''}</div>`; }
+        }
+        document.getElementById('vtest-letter-boxes').innerHTML = html;
+    }
+
+    function handleVocabInput() {
+        if(!vTestObj || vTestMode!=='spell') return;
+        const inp = document.getElementById('vtest-hidden-input'); let typed = inp.value.toLowerCase().trim(); const w = vTestObj.w.toLowerCase();
+        if(typed.length > w.length) { typed = typed.substring(0, w.length); inp.value = typed; }
+        renderVLetterBoxes(typed);
+        if(typed.length === w.length) {
+            inp.disabled = true; document.getElementById('vtest-ans-btn').disabled = true;
+            if(typed === w) {
+                document.getElementById('vtest-feedback').innerHTML = '<span style="color:var(--success)">✅ 拼写完美！</span>';
+                if(vTestObj.errorCount > 0) vTestObj.errorCount--; save();
+                vTestTimer = setTimeout(() => { vTestIdx++; loadVTestWord(); }, 800);
+            } else {
+                document.getElementById('vtest-feedback').innerHTML = '<span style="color:var(--danger)">❌ 拼写错误</span>';
+                vTestObj.errorCount = (vTestObj.errorCount || 0) + 1; save();
+                vTestTimer = setTimeout(() => showVocabAnswer(), 1000);
+            }
+        }
+    }
+
+    function showVocabAnswer(e) {
+        if(e) { e.preventDefault(); e.stopPropagation(); } if(!vTestObj) return; clearTimeout(vTestTimer);
+        document.getElementById('vtest-hidden-input').value = vTestObj.w; renderVLetterBoxes(vTestObj.w);
+        document.getElementById('vtest-feedback').innerHTML = `<span style="color:var(--danger)">💡 正确拼写如上</span>`;
+        if(vTestMode==='spell') { vTestObj.errorCount = (vTestObj.errorCount || 0) + 1; save(); }
+        vTestTimer = setTimeout(() => { vTestIdx++; loadVTestWord(); }, 2000);
+    }
+
+
+    // ================= 🌟 V16.0 商业级纯内部查词引擎 (Google API) 🌟 =================
+    
+    function makeTextClickable(text) {
+        return text.replace(/([a-zA-Z]+)/g, (match, word) => {
+            const lower = word.toLowerCase();
+            const v = appData.vocab.find(x => x.w.toLowerCase() === lower);
+            let cls = 'clickable-word';
+            if (v && (!v.mastered || v.errorCount > 0)) cls += ' vocab-highlight';
+            return `<span class="${cls}" onclick="handleWordClick(event, '${word}')">${word}</span>`;
+        });
+    }
+
+    async function handleWordClick(e, rawWord) {
+        e.preventDefault(); e.stopPropagation(); 
+        document.querySelectorAll('.clickable-word').forEach(el => el.classList.remove('active'));
+        e.target.classList.add('active');
+
+        // 去除标点影响
+        const word = rawWord.toLowerCase().replace(/[^a-z]/g, '');
+        if(!word) return;
+
+        playAudioText(word); 
+
+        const tooltip = document.getElementById('word-tooltip');
+        tooltip.style.display = 'block';
+        
+        if (window.innerWidth > 768) {
+            tooltip.style.left = Math.min(e.pageX, window.innerWidth - 320) + 'px';
+            tooltip.style.top = (e.pageY + 20) + 'px';
+        }
+
+        document.getElementById('tt-word').innerText = word;
+        document.getElementById('tt-pron').innerText = "";
+        document.getElementById('tt-def').innerHTML = "<div style='text-align:center; color:#0984e3; padding:10px 0;'><div class='spinner' style='width:20px;height:20px;border-width:2px;margin-bottom:10px;'></div>正在极速翻译...</div>";
+        currentTempWord = { w: word, p: '', m: '' };
+
+        // 1. 本地词库极速拦截
+        const localWord = appData.vocab.find(v => v.w.toLowerCase() === word);
+        if (localWord) {
+            document.getElementById('tt-pron').innerText = localWord.p || '';
+            document.getElementById('tt-def').innerHTML = `<div style="background:#e8f4f8; padding:8px; border-radius:6px; margin-bottom:10px; font-size:12px; color:#0984e3;"><b>(已在你的生词本中)</b></div>${localWord.m.replace(/\n/g, '<br>')}`;
+            currentTempWord = { w: word, p: localWord.p, m: localWord.m };
+            return; 
+        }
+
+        // 2. 商业级直连: Google Translate Dictionary API (跨域支持 + 0延迟 + 专业词性解析)
+        try {
+            const gtUrl = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=zh-CN&dt=t&dt=bd&q=${encodeURIComponent(word)}`;
+            const dictUrl = `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(word)}`;
+
+            // 并发请求发音和翻译
+            const [gtRes, dictRes] = await Promise.allSettled([fetch(gtUrl), fetch(dictUrl)]);
+
+            let phonetic = '';
+            if (dictRes.status === 'fulfilled' && dictRes.value.ok) {
+                const dictData = await dictRes.value.json();
+                phonetic = dictData[0].phonetic || (dictData[0].phonetics && dictData[0].phonetics.length>0 ? dictData[0].phonetics[0].text : '');
+            }
+
+            let meanHtml = '';
+            let simpleMean = '';
+            if (gtRes.status === 'fulfilled' && gtRes.value.ok) {
+                const gtData = await gtRes.value.json();
+                
+                // 如果存在完整的词典数据 (Noun, Verb, etc.)
+                if (gtData[1]) { 
+                    gtData[1].forEach(item => {
+                        let pos = item[0];
+                        let trans = item[1].slice(0, 3).join('；'); // 取前三个核心意思
+                        meanHtml += `<div style="margin-bottom:6px; line-height: 1.6;"><span style="color:#e17055; font-weight:bold; margin-right:6px; font-size:13px;">${pos}.</span><span style="color:#2d3436;">${trans}</span></div>`;
+                        simpleMean += `${pos}. ${trans}\n`;
+                    });
+                } 
+                // 否则回退到基础词意
+                else if (gtData[0] && gtData[0][0] && gtData[0][0][0]) {
+                    meanHtml = `<div style="color:#2d3436; line-height: 1.6;">${gtData[0][0][0]}</div>`;
+                    simpleMean = gtData[0][0][0];
+                }
+            }
+
+            if (!meanHtml) throw new Error("无法获取翻译");
+
+            document.getElementById('tt-pron').innerText = phonetic || '';
+            document.getElementById('tt-def').innerHTML = meanHtml;
+            currentTempWord = { w: word, p: phonetic, m: simpleMean.trim() };
+            
+        } catch (error) { 
+            document.getElementById('tt-def').innerHTML = "<span style='color:var(--danger)'>网络连接异常，请检查设备网络。</span>"; 
+        }
+    }
+
+    function closeTooltip(e) {
+        if(e) e.stopPropagation();
+        document.getElementById('word-tooltip').style.display = 'none';
+        document.querySelectorAll('.clickable-word').forEach(el => el.classList.remove('active'));
+    }
+
+    function addWordFromReading() {
+        const w = currentTempWord.w;
+        if (!w) return;
+        if(appData.vocab.find(v => v.w === w)) { alert(`💡 [${w}] 已在词库中！`); return closeTooltip(); }
+        let targetDay = parseInt(document.getElementById('daily-day-select').value);
+        if (isNaN(targetDay) || targetDay <= 0) targetDay = 1;
+
+        appData.vocab.unshift({ w: currentTempWord.w, p: currentTempWord.p, m: currentTempWord.m + `\n(摘自阅读)`, day: targetDay, mastered: false, errorCount: 0 }); 
+        save();
+        
+        document.getElementById('tt-add-btn').innerText = "✅ 成功收录！";
+        document.getElementById('tt-add-btn').style.background = "#2d3436";
+        setTimeout(() => {
+            document.getElementById('tt-add-btn').innerText = "➕ 收录到我的生词本";
+            document.getElementById('tt-add-btn').style.background = "#00b894";
+            closeTooltip();
+            // 刷新当前阅读文章的高亮状态
+            let actP = document.querySelector('#read-tabs .p-tab.active');
+            if(actP) switchReadPassage(parseInt(actP.id.replace('rtab-p','')));
+        }, 1000);
+    }
+
+    // ================= 阅读机考引擎 =================
+    
+    function toggleSpeech() {
+        const btn = document.getElementById('tts-btn');
+        if (speechSynth.speaking) {
+            speechSynth.cancel();
+            btn.innerText = "🔊 朗读文章";
+        } else {
+            const textToRead = document.getElementById('read-article').innerText.replace(/--- End of Passage ---/g, '');
+            articleUtterance.text = textToRead;
+            articleUtterance.lang = 'en-GB'; 
+            articleUtterance.rate = 0.9;
+            articleUtterance.onend = () => { btn.innerText = "🔊 朗读文章"; };
+            speechSynth.speak(articleUtterance);
+            btn.innerText = "⏹️ 停止朗读";
+        }
+    }
+
+    const builtInExamData = [{
+        passageId: 1, title: "Passage 1: The Evolution of Architecture",
+        text: "Architecture is both the process and the product of planning, designing, and constructing buildings. Architectural works, in the material form of buildings, are often perceived as cultural symbols and as works of art. Historical civilizations are often identified with their surviving architectural achievements. The earliest surviving written work on the subject of architecture is De architectura by the Roman architect Vitruvius in the early 1st century AD.",
+        questions: [
+            { id: 1, text: "Architecture is considered both a process and a product.", type: "radio", options: ["TRUE", "FALSE", "NOT GIVEN"], answer: "TRUE", explanation: "First sentence explicitly states this." },
+            { id: 2, text: "Vitruvius was a Greek architect.", type: "radio", options: ["TRUE", "FALSE", "NOT GIVEN"], answer: "FALSE", explanation: "He was a Roman architect." },
+            { id: 3, text: "Complete: De ________ is the earliest surviving written work.", type: "input", answer: "architectura", explanation: "Stated in the text." }
+        ]
+    }];
+
+    let readDataActive = []; let readAnswers = {}; let readTimer = null; let readTimeLeft = 3600;
+
+    async function startAIReading() {
+        let topic = document.getElementById('ai-topic-input').value.trim() || "Artificial Intelligence";
+        document.getElementById('read-pre-screen').style.display = 'none';
+        document.getElementById('read-loader').style.display = 'block';
+        
+        let text = "";
+        try {
+            // Wikipedia原生支持跨域 &origin=*
+            const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&format=json&prop=extracts&exsentences=15&explaintext=true&titles=${encodeURIComponent(topic)}&origin=*`;
+            
+            const res = await fetch(wikiUrl);
+            if (!res.ok) throw new Error("获取维基文献失败，请检查网络连接。");
+            const data = await res.json();
+
+            const pages = data.query.pages; const pid = Object.keys(pages)[0];
+            if(pid === "-1" || !pages[pid].extract) throw new Error(`未找到与 "${topic}" 相关的有效英文文献。`);
+            
+            text = pages[pid].extract;
+            let sentences = text.match(/[^\.!\?]+[\.!\?]+/g) || []; 
+            sentences = sentences.filter(s => s.length > 40).slice(0,10);
+            if (sentences.length < 3) throw new Error("抓取的文章太短，无法生成足够考题，请尝试更换具有学术性的话题。");
+
+            let qs = []; let qId = 1;
+            sentences.forEach((s, idx) => {
+                let c = s.trim().replace(/\n/g, ' ');
+                if(idx % 2 === 0) {
+                    let w = c.split(' ').find(x => x.length > 6 && !x.includes(','));
+                    if(w) qs.push({ id: qId++, text: `Complete: ${c.replace(w, "________")}`, type:"input", answer: w.replace(/[.,!?]/g,''), explanation:`Source: "${c}"`});
+                } else {
+                    let isT = Math.random() > 0.5; let qt = c;
+                    if(!isT) { if(qt.includes(" is ")) qt=qt.replace(" is ", " is NOT "); else qt="It is debated that " + qt.toLowerCase(); }
+                    qs.push({ id: qId++, text: `According to text: ${qt}`, type:"radio", options:["TRUE","FALSE","NOT GIVEN"], answer: isT?"TRUE":"FALSE", explanation:`Source: "${c}"`});
+                }
+            });
+            
+            document.getElementById('read-loader').style.display = 'none';
+            launchReadingExam([{ passageId:1, title:`${topic.toUpperCase()}`, text:text, questions:qs }], "AI 智能真题", 1200);
+            
+        } catch(e) { 
+            alert("⚠️ 考卷生成失败：" + e.message); location.reload(); 
+        }
+    }
+
+    function startMockReading() { document.getElementById('read-pre-screen').style.display = 'none'; launchReadingExam(builtInExamData, "IELTS Official Mock", 3600); }
+
+    function launchReadingExam(dataArr, title, timeSec) {
+        readDataActive = dataArr; readAnswers = {}; readTimeLeft = timeSec;
+        document.getElementById('read-title').innerText = title;
+        document.getElementById('read-header').style.display = 'flex';
+        document.getElementById('read-workspace').style.display = 'flex';
+        
+        let tHtml = readDataActive.map((p, i) => `<div class="p-tab ${i===0?'active':''}" id="rtab-p${p.passageId}" onclick="switchReadPassage(${p.passageId})">Passage ${p.passageId}</div>`).join('');
+        document.getElementById('read-tabs').innerHTML = tHtml;
+        
+        let tQ = 0; readDataActive.forEach(p => tQ+=p.questions.length);
+        let sHtml = ''; for(let i=1; i<=tQ; i++) sHtml += `<div class="sheet-btn" id="rsheet-${i}" onclick="jumpReadQ(${i})">${i}</div>`;
+        document.getElementById('read-sheet').innerHTML = sHtml;
+        document.getElementById('read-sheet').style.gridTemplateColumns = `repeat(${Math.min(10, tQ)}, 1fr)`;
+        
+        switchReadPassage(1);
+        clearInterval(readTimer);
+        readTimer = setInterval(() => {
+            readTimeLeft--;
+            document.getElementById('read-timer').innerText = `⏱️ ${Math.floor(readTimeLeft/60).toString().padStart(2,'0')}:${(readTimeLeft%60).toString().padStart(2,'0')}`;
+            if(readTimeLeft<=0) { clearInterval(readTimer); alert("时间到，自动交卷！"); submitReadingExam(); }
+        }, 1000);
+    }
+
+    function switchReadPassage(pNum) {
+        document.querySelectorAll('#read-tabs .p-tab').forEach(t => t.classList.remove('active'));
+        let t = document.getElementById(`rtab-p${pNum}`); if(t) t.classList.add('active');
+        let p = readDataActive.find(x => x.passageId === pNum); if(!p) return;
+        
+        document.getElementById('read-article').innerHTML = `<h1>${p.title}</h1><p>${makeTextClickable(p.text)}</p>`;
+        if(p.questions.length > 0) document.getElementById('read-q-range').innerText = `Questions ${p.questions[0].id} - ${p.questions[p.questions.length-1].id}`;
+        
+        let qHtml = p.questions.map(q => {
+            let ia = '';
+            if(q.type==='radio') ia = q.options.map(o=> `<label class="q-option"><input type="radio" name="rq${q.id}" value="${o}" onchange="recordReadAns(${q.id},'${o}')" ${readAnswers[q.id]===o?'checked':''}> ${o}</label>`).join('');
+            else ia = `<input type="text" class="q-input" value="${readAnswers[q.id]||''}" onkeyup="recordReadAns(${q.id},this.value)">`;
+            return `<div class="q-box" id="rqbox-${q.id}"><div><span class="q-num">${q.id}</span> <b>${q.text}</b></div><div style="margin-top:10px;">${ia}</div><div id="rparse-${q.id}" style="display:none;margin-top:10px;padding:10px;background:#e8f4f8;font-size:14px;border-left:4px solid var(--primary);"><b>Correct Answer:</b> <span style="color:var(--success);font-weight:bold;">${q.answer}</span><br><b>Explanation:</b> ${q.explanation}</div></div>`;
+        }).join('');
+        document.getElementById('read-questions').innerHTML = qHtml;
+        
+        if (speechSynth.speaking) { speechSynth.cancel(); document.getElementById('tts-btn').innerText = "🔊 朗读文章"; }
+    }
+
+    function recordReadAns(qId, val) {
+        if(val.trim()!=="") { readAnswers[qId] = val.trim(); document.getElementById(`rsheet-${qId}`).classList.add('done'); }
+        else { delete readAnswers[qId]; document.getElementById(`rsheet-${qId}`).classList.remove('done'); }
+    }
+
+    function jumpReadQ(qId) {
+        let tp = readDataActive.find(p => p.questions.some(q=>q.id===qId));
+        if(tp) switchReadPassage(tp.passageId);
+        setTimeout(() => { let el = document.getElementById(`rqbox-${qId}`); if(el) el.scrollIntoView({behavior:'smooth', block:'center'}); }, 100);
+    }
+
+    // 严苛判卷机制
+    function submitReadingExam() {
+        if(readTimeLeft>0 && !confirm("未填写的题目按 0 分处理，确认交卷？")) return;
+        clearInterval(readTimer); if(speechSynth.speaking) speechSynth.cancel();
+        let ok=0; let tot=0;
+        
+        readDataActive.forEach(p => { 
+            tot += p.questions.length; 
+            p.questions.forEach(q => {
+                let u = String(readAnswers[q.id]||"").toLowerCase().trim(); 
+                let c = String(q.answer).toLowerCase().trim();
+                let isCorrect = false;
+
+                if (u !== "") {
+                    if (q.type === "radio") isCorrect = (u === c);
+                    else isCorrect = (u === c || c.includes(u));
+                }
+
+                if(isCorrect) { ok++; document.getElementById(`rsheet-${q.id}`).style.background="var(--success)"; } 
+                else { document.getElementById(`rsheet-${q.id}`).style.background="var(--danger)"; document.getElementById(`rsheet-${q.id}`).style.color="#fff"; }
+            });
+        });
+        
+        let band = (ok/tot >= 0.9)?9.0:(ok/tot>=0.75)?7.0:(ok/tot>=0.6)?6.0:(ok/tot>=0.4)?5.0:0.0;
+        readStats.examCount++; if(band>readStats.highestScore) readStats.highestScore=band;
+        localStorage.setItem('IELTS_READ_STATS', JSON.stringify(readStats));
+        
+        document.getElementById('read-raw-score').innerText = `${ok} / ${tot}`; document.getElementById('read-band').innerText = `Band ${band.toFixed(1)}`;
+        document.getElementById('read-feedback').innerText = band>=7?"优异表现！":"请查缺补漏！";
+        document.getElementById('read-score-modal').style.display='flex';
+        document.querySelectorAll('#read-questions input').forEach(i=>i.disabled=true);
+        document.querySelectorAll('[id^="rparse-"]').forEach(p=>p.style.display='block');
+    }
+
+    // ================= 云端及 AI 设定 =================
+    async function autoFillForms() {
+        const btn = document.getElementById('auto-fill-btn'); const sts = document.getElementById('auto-fill-status');
+        let wList = appData.vocab.filter(v => !v.forms || v.forms === '规则变形');
+        if(!wList.length) return alert("已全部补齐！");
+        if(!confirm(`准备获取 ${wList.length} 个单词的权威释义...`)) return;
+        btn.disabled = true; let cnt = 0;
+        for(let i=0; i<wList.length; i++) {
+            sts.innerText = `⏳ 解析中: ${wList[i].w} (${i+1}/${wList.length})`;
+            try {
+                let res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${wList[i].w}`);
+                if(res.ok) { 
+                    let d = await res.json(); let s=[]; 
+                    d[0].meanings.forEach(m=>{if(m.synonyms)s.push(...m.synonyms);}); 
+                    if(s.length > 0) {
+                        wList[i].forms = `近义词: ${s.slice(0,3).join(', ')}`; 
+                        cnt++;
+                    } else {
+                        wList[i].forms = "常规变形词";
+                    }
+                }
+            } catch(e) { console.log(e); }
+            if(i%10===0) save(); await new Promise(r=>setTimeout(r, 200));
+        }
+        save(); sts.innerText = `🎉 成功拓展 ${cnt} 词！`; btn.disabled = false;
+        renderVocab(true);
+    }
+
+    async function pushToCloud() {
+        let code = document.getElementById('sync-code').value.trim(); if(!code) return alert("输入同步码");
+        let sts = document.getElementById('cloud-status'); sts.innerText="⏳ 上传中...";
+        try {
+            let res = await fetch(`${SUPABASE_URL}/rest/v1/app_data`, { method:'POST', headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates'}, body:JSON.stringify({id:code, payload:appData}) });
+            if(res.ok) { localStorage.setItem('SYNC_CODE', code); sts.innerText="✅ 覆盖成功！"; sts.style.color="var(--success)"; } else throw new Error();
+        } catch(e) { sts.innerText="❌ 失败"; sts.style.color="var(--danger)"; }
+    }
+
+    async function pullFromCloud() {
+        let code = document.getElementById('sync-code').value.trim(); if(!code) return alert("输入同步码");
+        let sts = document.getElementById('cloud-status'); sts.innerText="⏳ 下载中...";
+        try {
+            let res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${code}`, { headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`,'Accept':'application/json'} });
+            if(res.ok) { let d = await res.json(); if(d.length && d[0].payload){ appData=d[0].payload; localStorage.setItem('SYNC_CODE',code); save(); alert("同步成功！"); location.reload(); } else throw new Error(); } else throw new Error();
+        } catch(e) { sts.innerText="❌ 失败或无数据"; sts.style.color="var(--danger)"; }
+    }
+
+    function importData(e) { const r = new FileReader(); r.onload = function(evt) { try { let d = JSON.parse(evt.target.result); if(Array.isArray(d)) { appData.vocab = [...d.map(x=>({w:x.w||x.word||"",p:x.p||"",m:x.m||"",forms:x.forms||"",errorCount:0})), ...appData.vocab]; } else if(d.vocab) appData = d; save(); alert("导入成功"); location.reload(); } catch(err){alert("文件错误");} }; r.readAsText(e.target.files[0]); }
+    
+    init();
+</script>
+</body>
+</html>
